@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Bloom - Generative Art</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --anthropic-dark: #141413;
+            --anthropic-light: #faf9f5;
+            --anthropic-mid-gray: #b0aea5;
+            --anthropic-light-gray: #e8e6dc;
+            --anthropic-orange: #d97757;
+            --anthropic-blue: #6a9bcc;
+            --anthropic-green: #788c5d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            min-height: 100vh;
+            color: var(--anthropic-dark);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
+            overflow-y: auto;
+            max-height: calc(100vh - 40px);
+        }
+
+        .sidebar h1 {
+            font-family: 'Lora', serif;
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .sidebar .subtitle {
+            color: var(--anthropic-mid-gray);
+            font-size: 14px;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+
+        .control-section {
+            margin-bottom: 32px;
+        }
+
+        .control-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+            margin-bottom: 16px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--anthropic-light-gray);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--anthropic-orange);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb:hover {
+            background: #c56647;
+        }
+
+        .value-display {
+            display: inline-block;
+            margin-left: 12px;
+            font-size: 13px;
+            color: var(--anthropic-mid-gray);
+            font-weight: 500;
+            min-width: 40px;
+        }
+
+        .seed-controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .seed-display {
+            background: var(--anthropic-light-gray);
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+            text-align: center;
+            flex: 1;
+        }
+
+        button {
+            background: var(--anthropic-dark);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        button:hover {
+            background: #2a2a28;
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-small {
+            padding: 8px 14px;
+            font-size: 13px;
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        .seed-jump {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .seed-jump input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--anthropic-light-gray);
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #canvas-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 15px 40px rgba(20, 20, 19, 0.15);
+            overflow: hidden;
+        }
+
+        .color-picker {
+            width: 100%;
+            height: 40px;
+            border: 1px solid var(--anthropic-light-gray);
+            border-radius: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h1>Digital Bloom</h1>
+            <p class="subtitle">Computational gardens through algorithmic growth patterns</p>
+
+            <!-- Seed Controls (FIXED) -->
+            <div class="control-section">
+                <h3>Seed</h3>
+                <div class="seed-display" id="seed-display">Seed: 1</div>
+                <div class="seed-controls">
+                    <button class="btn-small" onclick="changeSeed(-1)">← Prev</button>
+                    <button class="btn-small" onclick="changeSeed(1)">Next →</button>
+                    <button class="btn-small" onclick="randomSeed()">Random</button>
+                </div>
+                <div class="seed-jump">
+                    <input type="number" id="seed-input" placeholder="Jump to seed..." min="1">
+                    <button class="btn-small" onclick="jumpToSeed()">Go</button>
+                </div>
+            </div>
+
+            <!-- Parameters (VARIABLE - customize for your art) -->
+            <div class="control-section">
+                <h3>Parameters</h3>
+                
+                <div class="control-group">
+                    <label>Petal Count <span class="value-display" id="petalCount-value">144</span></label>
+                    <input type="range" id="petalCount" min="50" max="300" step="1" value="144" oninput="updateParam('petalCount', this.value)">
+                </div>
+
+                <div class="control-group">
+                    <label>Bloom Size <span class="value-display" id="bloomSize-value">0.85</span></label>
+                    <input type="range" id="bloomSize" min="0.5" max="1.2" step="0.01" value="0.85" oninput="updateParam('bloomSize', this.value)">
+                </div>
+
+                <div class="control-group">
+                    <label>Curvature <span class="value-display" id="curvature-value">1.2</span></label>
+                    <input type="range" id="curvature" min="0.5" max="2.5" step="0.1" value="1.2" oninput="updateParam('curvature', this.value)">
+                </div>
+
+                <div class="control-group">
+                    <label>Noise Scale <span class="value-display" id="noiseScale-value">0.008</span></label>
+                    <input type="range" id="noiseScale" min="0.001" max="0.02" step="0.001" value="0.008" oninput="updateParam('noiseScale', this.value)">
+                </div>
+
+                <div class="control-group">
+                    <label>Color Variation <span class="value-display" id="colorVar-value">35</span></label>
+                    <input type="range" id="colorVar" min="10" max="60" step="1" value="35" oninput="updateParam('colorVar', this.value)">
+                </div>
+            </div>
+
+            <!-- Colors (OPTIONAL - add if needed) -->
+            <div class="control-section">
+                <h3>Colors</h3>
+                <div class="control-group">
+                    <label>Base Hue</label>
+                    <input type="color" id="baseColor" class="color-picker" value="#e84393" oninput="updateColor(this.value)">
+                </div>
+            </div>
+
+            <!-- Actions (FIXED) -->
+            <div class="control-section">
+                <h3>Actions</h3>
+                <button class="btn-full" onclick="regenerate()" style="margin-bottom: 8px;">Regenerate</button>
+                <button class="btn-full" onclick="resetParams()" style="margin-bottom: 8px;">Reset Parameters</button>
+                <button class="btn-full" onclick="downloadCanvas()">Download PNG</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div id="canvas-container"></div>
+        </div>
+    </div>
+
+    <script>
+        // Parameters object
+        let params = {
+            seed: 1,
+            petalCount: 144,
+            bloomSize: 0.85,
+            curvature: 1.2,
+            noiseScale: 0.008,
+            colorVar: 35,
+            baseHue: 340 // Pink
+        };
+
+        let defaultParams = {...params};
+        const GOLDEN_ANGLE = 137.5;
+        
+        function setup() {
+            let canvas = createCanvas(800, 800);
+            canvas.parent('canvas-container');
+            colorMode(HSB, 360, 100, 100, 100);
+            noLoop();
+            regenerate();
+        }
+
+        function draw() {
+            // Soft background
+            background(35, 5, 98);
+            
+            randomSeed(params.seed);
+            noiseSeed(params.seed);
+            
+            translate(width / 2, height / 2);
+            
+            // Draw bloom
+            let maxRadius = (width / 2) * params.bloomSize;
+            
+            for (let i = 0; i < params.petalCount; i++) {
+                let angle = i * GOLDEN_ANGLE;
+                let radius = sqrt(i) * (maxRadius / sqrt(params.petalCount)) * 0.9;
+                
+                // Noise-based variation
+                let noiseVal = noise(i * params.noiseScale, params.seed * 0.01);
+                let radiusVar = radius + noiseVal * 30;
+                
+                // Color based on distance and variation
+                let hueShift = map(i, 0, params.petalCount, -params.colorVar, params.colorVar);
+                let saturation = map(radius, 0, maxRadius, 90, 50);
+                let brightness = map(radius, 0, maxRadius, 85, 95);
+                let alpha = map(radius, 0, maxRadius, 80, 30);
+                
+                let hue = (params.baseHue + hueShift + noiseVal * 20) % 360;
+                
+                push();
+                rotate(radians(angle));
+                
+                // Draw petal using bezier curve
+                fill(hue, saturation, brightness, alpha);
+                noStroke();
+                
+                let size = map(i, 0, params.petalCount, 18, 6) * params.bloomSize;
+                let ctrl = size * params.curvature;
+                
+                beginShape();
+                vertex(radiusVar, 0);
+                bezierVertex(
+                    radiusVar + ctrl, -ctrl * 0.5,
+                    radiusVar + ctrl, ctrl * 0.5,
+                    radiusVar, size
+                );
+                bezierVertex(
+                    radiusVar - ctrl * 0.3, ctrl * 0.4,
+                    radiusVar - ctrl * 0.3, -ctrl * 0.4,
+                    radiusVar, 0
+                );
+                endShape(CLOSE);
+                
+                pop();
+            }
+            
+            // Center glow
+            for (let r = 40; r > 0; r -= 2) {
+                let alpha = map(r, 0, 40, 0, 60);
+                fill(params.baseHue, 100, 90, alpha);
+                noStroke();
+                circle(0, 0, r);
+            }
+        }
+
+        // UI Functions
+        function changeSeed(delta) {
+            params.seed = Math.max(1, params.seed + delta);
+            updateSeedDisplay();
+            regenerate();
+        }
+
+        function randomSeed() {
+            params.seed = Math.floor(Math.random() * 10000) + 1;
+            updateSeedDisplay();
+            regenerate();
+        }
+
+        function jumpToSeed() {
+            let input = document.getElementById('seed-input');
+            let newSeed = parseInt(input.value);
+            if (newSeed && newSeed > 0) {
+                params.seed = newSeed;
+                updateSeedDisplay();
+                regenerate();
+                input.value = '';
+            }
+        }
+
+        function updateSeedDisplay() {
+            document.getElementById('seed-display').textContent = `Seed: ${params.seed}`;
+        }
+
+        function updateParam(param, value) {
+            params[param] = parseFloat(value);
+            document.getElementById(`${param}-value`).textContent = value;
+            regenerate();
+        }
+
+        function updateColor(hexColor) {
+            // Convert hex to HSB hue
+            let r = parseInt(hexColor.substr(1,2), 16);
+            let g = parseInt(hexColor.substr(3,2), 16);
+            let b = parseInt(hexColor.substr(5,2), 16);
+            
+            r /= 255;
+            g /= 255;
+            b /= 255;
+            
+            let max = Math.max(r, g, b);
+            let min = Math.min(r, g, b);
+            let h, s, v = max;
+            let d = max - min;
+            s = max === 0 ? 0 : d / max;
+            
+            if (max === min) {
+                h = 0;
+            } else {
+                switch(max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+            
+            params.baseHue = h * 360;
+            regenerate();
+        }
+
+        function regenerate() {
+            redraw();
+        }
+
+        function resetParams() {
+            params = {...defaultParams};
+            
+            // Update all UI elements
+            document.getElementById('petalCount').value = params.petalCount;
+            document.getElementById('bloomSize').value = params.bloomSize;
+            document.getElementById('curvature').value = params.curvature;
+            document.getElementById('noiseScale').value = params.noiseScale;
+            document.getElementById('colorVar').value = params.colorVar;
+            
+            document.getElementById('petalCount-value').textContent = params.petalCount;
+            document.getElementById('bloomSize-value').textContent = params.bloomSize;
+            document.getElementById('curvature-value').textContent = params.curvature;
+            document.getElementById('noiseScale-value').textContent = params.noiseScale;
+            document.getElementById('colorVar-value').textContent = params.colorVar;
+            
+            updateSeedDisplay();
+            regenerate();
+        }
+
+        function downloadCanvas() {
+            saveCanvas(`digital-bloom-seed-${params.seed}`, 'png');
+        }
+
+        // Initialize seed display
+        updateSeedDisplay();
+    </script>
+</body>
+</html>
